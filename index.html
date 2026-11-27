@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>COM629 grader: how the step-mark spreadsheet works</title>
+<!--
+  Hosting notes
+  - Upload this folder as it is (index.html, images/, downloads/) to a GitHub Pages repo or a subfolder of one.
+  - To show a recorded video in the "Video walkthrough" section, put its embed address in WALKTHROUGH_VIDEO
+    near the bottom of this file (a YouTube/Stream embed URL, or a path to an .mp4 in this folder).
+    While it is empty, that section shows only the animated walkthrough.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0d1117; --bg2:#161b22; --bg3:#1f2630; --line:#30363d; --text:#e6edf3; --muted:#9da7b3;
+  --blue:#58a6ff; --green:#3fb950; --amber:#d29922; --red:#f85149; --purple:#bc8cff;
+  --navy:#1f3864; --input:#fff2cc;
+  --radius:10px; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace; --sans:'DM Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 var(--sans)}
+a{color:var(--blue)}
+code,kbd{font-family:var(--mono);font-size:.88em}
+code{background:var(--bg3);border:1px solid var(--line);border-radius:5px;padding:.08em .35em;overflow-wrap:anywhere}
+kbd{background:var(--bg3);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:.05em .4em}
+
+/* layout */
+.wrap{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+nav.side{position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid var(--line);background:var(--bg2);padding:22px 18px 40px}
+nav.side .brand{font-weight:700;font-size:15px;margin-bottom:4px}
+nav.side .sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+nav.side h4{margin:18px 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+nav.side a{display:block;color:var(--text);text-decoration:none;font-size:14px;padding:4px 8px;border-radius:6px;border-left:2px solid transparent}
+nav.side a:hover{background:var(--bg3)}
+nav.side a.active{border-left-color:var(--blue);background:var(--bg3);color:var(--blue)}
+nav.side .progress{height:4px;background:var(--bg3);border-radius:4px;margin:10px 0 4px;overflow:hidden}
+nav.side .progress i{display:block;height:100%;width:0;background:var(--blue);transition:width .2s}
+main{padding:40px clamp(18px,4vw,64px) 120px;max-width:1080px}
+.menu-btn{display:none}
+@media (max-width:900px){
+  .wrap{grid-template-columns:minmax(0,1fr)}
+  main{padding-top:60px}
+  nav.side{position:fixed;inset:0 30% 0 0;z-index:30;transform:translateX(-105%);transition:transform .2s}
+  nav.side.open{transform:none}
+  .menu-btn{display:block;position:fixed;top:12px;right:12px;z-index:31;background:var(--bg3);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit}
+}
+
+/* type */
+h1{font-size:clamp(28px,4vw,40px);line-height:1.15;margin:0 0 12px}
+h2{font-size:26px;margin:64px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+h3{font-size:19px;margin:36px 0 8px}
+.part{color:var(--blue);font:600 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;margin-top:64px}
+.part + h2{margin-top:4px;border-top:0;padding-top:0}
+.lead{font-size:18px;color:var(--muted);max-width:760px}
+p,li{max-width:780px}
+.muted{color:var(--muted)}
+
+/* steps */
+.step{position:relative;border:1px solid var(--line);background:var(--bg2);border-radius:var(--radius);padding:18px 20px 18px 66px;margin:18px 0}
+.step .n{position:absolute;left:18px;top:18px;width:32px;height:32px;border-radius:50%;background:var(--blue);color:#0d1117;font:700 15px var(--mono);display:grid;place-items:center}
+.step h3{margin:2px 0 8px;font-size:18px}
+.step p:last-child,.step ul:last-child,.step ol:last-child{margin-bottom:0}
+
+/* callouts */
+.note{border-left:3px solid var(--amber);background:rgba(210,153,34,.08);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.tip{border-left:3px solid var(--green);background:rgba(63,185,80,.08);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.warn{border-left:3px solid var(--red);background:rgba(248,81,73,.08);padding:12px 16px;border-radius:0 8px 8px 0;margin:16px 0}
+.note b,.tip b,.warn b{display:block;margin-bottom:2px}
+
+/* formulas */
+.formula{margin:14px 0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:#0a0e14}
+.formula .head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 14px;background:var(--bg3);border-bottom:1px solid var(--line);font:600 12.5px var(--mono);color:var(--muted)}
+.formula .head .cell{color:var(--blue)}
+.formula pre{margin:0;padding:14px;overflow:auto;font:13.5px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word}
+.copy{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:2px 8px;font:12px var(--mono);cursor:pointer}
+.copy:hover{color:var(--text);border-color:var(--muted)}
+.fn{color:#d2a8ff}.ref{color:#79c0ff}.str{color:#a5d6ff}.num{color:#ffa657}.nm{color:#7ee787}
+table.params{width:100%;border-collapse:collapse;font-size:14.5px;margin:6px 0 18px}
+table.params th,table.params td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+table.params th{background:var(--bg3);font-weight:600;font-size:13px}
+table.params td:first-child{font-family:var(--mono);font-size:13px;color:var(--blue);word-break:break-word;min-width:120px}
+table.data{border-collapse:collapse;font-size:14.5px;margin:10px 0 18px;min-width:min(100%,640px)}
+table.data th,table.data td{border:1px solid var(--line);padding:7px 10px;text-align:left}
+table.data th{background:var(--bg3);font-size:13px}
+table.data td.c{text-align:center;font-family:var(--mono)}
+.scroll{overflow-x:auto}
+.b1{background:rgba(63,185,80,.14)}.b2{background:rgba(210,153,34,.16)}.b3{background:rgba(219,109,40,.16)}.b4{background:rgba(188,140,255,.14)}.b5{background:rgba(248,81,73,.16)}
+
+/* screenshots */
+figure{margin:18px 0}
+figure.explainer{margin:22px 0 8px;max-width:900px}
+figure.explainer video{display:block;width:100%;aspect-ratio:16/9;border-radius:12px;border:1px solid var(--line);background:#000}
+figure img{display:block;max-width:100%;height:auto;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:zoom-in}
+figure.half img{max-width:min(100%,520px)}
+figcaption{color:var(--muted);font-size:13.5px;margin-top:6px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.pair{grid-template-columns:1fr}}
+#lightbox{position:fixed;inset:0;background:rgba(1,4,9,.9);display:none;align-items:center;justify-content:center;z-index:50;padding:24px;cursor:zoom-out}
+#lightbox img{max-width:100%;max-height:100%;background:#fff;border-radius:6px}
+
+/* flow diagram */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0;align-items:stretch}
+.flow .box{border:1px solid var(--line);border-radius:var(--radius);background:var(--bg2);padding:14px}
+.flow .box h4{margin:0 0 6px;font-size:15px}
+.flow .box p{margin:0;font-size:13.5px;color:var(--muted)}
+.flow .box .tag{display:inline-block;font:600 11px var(--mono);padding:1px 7px;border-radius:20px;margin-bottom:8px}
+.t-in{background:rgba(255,242,204,.15);color:#ffe9a8}.t-auto{background:rgba(88,166,255,.15);color:var(--blue)}.t-hid{background:rgba(157,167,179,.15);color:var(--muted)}
+@media (max-width:860px){.flow{grid-template-columns:1fr 1fr}}
+
+/* simulator */
+.sim{border:1px solid var(--line);border-radius:14px;background:var(--bg2);padding:20px;margin:20px 0}
+.sim h3{margin-top:0}
+.sim-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+@media (max-width:900px){.sim-grid{grid-template-columns:1fr}}
+.sim table{width:100%;border-collapse:collapse;font-size:14px}
+.sim th,.sim td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+.sim th{background:var(--bg3);font-size:12.5px}
+.sim td.n{font-family:var(--mono);color:var(--muted);width:28px;text-align:center}
+.sim select{width:100%;background:var(--input);color:#222;border:1px solid #b9a46a;border-radius:6px;padding:5px 6px;font:600 14px var(--mono)}
+.sim select:disabled{background:#3a3f47;color:#888;border-color:var(--line)}
+.sim select.bad{background:#ff8b8b;border-color:#c00;color:#5c0000}
+.sim tr.hl td{outline:2px solid var(--blue);outline-offset:-2px}
+.sim .out{border:1px solid var(--line);border-radius:10px;padding:14px;background:#0a0e14}
+.sim .grade{display:flex;align-items:center;gap:14px;margin:8px 0}
+.sim .grade .big{font:700 44px var(--mono);background:var(--navy);color:#fff;border-radius:10px;min-width:110px;text-align:center;padding:4px 10px}
+.sim .grade .desc{font-weight:600}
+.sim .status{color:var(--red);font-weight:700;min-height:1.6em}
+.sim .trace{font:13px/1.7 var(--mono);color:var(--muted)}
+.sim .trace b{color:var(--text)}
+.rub{width:100%;border-collapse:collapse;margin-top:12px;font:12px var(--mono)}
+.rub th,.rub td{border:1px solid var(--line);padding:3px 0;text-align:center}
+.rub th{background:var(--bg3);font-weight:600}
+.rub td.x{background:#ffff00;color:#000;font-weight:700}
+.rub td.lab{text-align:left;padding-left:6px;color:var(--muted);white-space:nowrap}
+.btn{background:var(--bg3);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 14px;font:500 14px var(--sans);cursor:pointer}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#0d1117;font-weight:700}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+/* rounding explorer */
+.round{border:1px solid var(--line);border-radius:14px;background:var(--bg2);padding:20px;margin:20px 0}
+.round input[type=range]{width:100%;accent-color:var(--blue)}
+.round .readout{display:flex;gap:24px;flex-wrap:wrap;align-items:baseline;margin-top:10px}
+.round .readout .big{font:700 34px var(--mono)}
+.bar{position:relative;height:34px;border-radius:6px;overflow:hidden;display:flex;margin-top:14px;border:1px solid var(--line)}
+.bar span{flex:1;display:grid;place-items:center;font:11px var(--mono);color:#0d1117;border-right:1px solid rgba(0,0,0,.25)}
+.bar span.on{outline:3px solid #fff;outline-offset:-3px;font-weight:700}
+
+/* walkthrough player */
+.player{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#0a0e14;margin:20px 0}
+.player .screen{position:relative;background:#fff;aspect-ratio:16/10;overflow:hidden}
+.player .screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .5s}
+.player .screen img.on{opacity:1}
+.player .cap{padding:14px 18px;min-height:86px;border-top:1px solid var(--line)}
+.player .cap .t{font-weight:700;margin-bottom:2px}
+.player .controls{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:var(--bg2);flex-wrap:wrap}
+.player .track{flex:1;min-width:140px;height:6px;background:var(--bg3);border-radius:4px;overflow:hidden;cursor:pointer}
+.player .track i{display:block;height:100%;width:0;background:var(--blue)}
+.player .count{font:12px var(--mono);color:var(--muted)}
+.player label{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.video-slot{margin:20px 0}
+.video-slot iframe,.video-slot video{width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:12px;background:#000}
+
+.check li{margin:4px 0}
+details{border:1px solid var(--line);border-radius:var(--radius);background:var(--bg2);padding:12px 16px;margin:10px 0}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:8px}
+.dl{display:inline-flex;align-items:center;gap:10px;background:var(--green);color:#0d1117;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:8px;margin:8px 0}
+footer{margin-top:80px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:18px}
+</style>
+</head>
+<body>
+<button class="menu-btn" onclick="document.querySelector('nav.side').classList.toggle('open')">Contents</button>
+<div class="wrap">
+<nav class="side" aria-label="Contents">
+  <div class="brand">COM629 grader guide</div>
+  <div class="sub">Step marking in Excel, explained</div>
+  <div class="progress"><i id="readbar"></i></div>
+  <h4>Start</h4>
+  <a href="#intro">What this guide covers</a>
+  <a href="#blank-graders">Blank graders for other modules</a>
+  <h4>Part 1 · The rules</h4>
+  <a href="#rules">Step marking at Solent</a>
+  <a href="#bands">Bands and step marks</a>
+  <a href="#scale">The 0 to 10 scale</a>
+  <a href="#templates">Choosing a template</a>
+  <a href="#rounding">How the final mark is rounded</a>
+  <h4>Part 2 · How it works</h4>
+  <a href="#map">The four tabs</a>
+  <a href="#f-feedback">Feedback Breakdown</a>
+  <a href="#f-rubric">Rubric</a>
+  <a href="#f-lists">Lists and named ranges</a>
+  <a href="#f-overall">Overall Grade Mark</a>
+  <a href="#f-grade">The final grade formula</a>
+  <a href="#f-reminders">Reminders and checks</a>
+  <h4>Part 3 · Build your own</h4>
+  <a href="#build">Step-by-step build</a>
+  <a href="#resize">More or fewer criteria</a>
+  <h4>Part 4 · Grade a student</h4>
+  <a href="#use">Marking with the sheet</a>
+  <a href="#video">Video walkthrough</a>
+  <a href="#try">Try it here</a>
+  <h4>Help</h4>
+  <a href="#faq">Questions and fixes</a>
+</nav>
+
+<main>
+<section id="intro">
+  <h1>The COM629 grader: how the step-mark spreadsheet works</h1>
+  <p class="lead">A guide to the Excel grader used for the COM629 Dissertation Project report (AE2). It covers how the sheet follows the university's step marking rules, how every formula is put together, how to build your own version for a different assessment, and how to use it to grade a student.</p>
+  <figure class="explainer">
+    <video controls playsinline preload="metadata" poster="videos/filling-in-the-grader-poster.jpg" aria-describedby="explainerCap">
+      <source src="videos/filling-in-the-grader.mp4" type="video/mp4">
+    </video>
+    <figcaption id="explainerCap">Explainer (about 2 minutes, narrated with captions): filling in the grader for one student, from saving a copy to the final checks.</figcaption>
+  </figure>
+  <a class="dl" href="downloads/COM629_AE2_Grader_2026.xlsx" download>Download the blank grader (.xlsx)</a>
+  <p>You can read it from top to bottom, or jump in:</p>
+  <ul>
+    <li>Marking with the sheet and want the steps? Go to <a href="#use">Part 4</a>.</li>
+    <li>Want to know why a mark came out the way it did? Read <a href="#rounding">the rounding rule</a> and <a href="#f-grade">the final grade formula</a>.</li>
+    <li>Setting up a grader for your own module? Start with <a href="#blank-graders">the blank graders</a>. To build one from scratch, read Part 2, then follow <a href="#build">Part 3</a>.</li>
+  </ul>
+  <p>There's a working copy of the grader further down the page, and an animated walkthrough that marks a student from start to finish.</p>
+</section>
+
+<section id="blank-graders">
+  <h2>Blank graders for other modules</h2>
+  <p>The COM629 grader is one version of a general pattern. These blank versions use the same layout, formulas, checks and reminders, but have no module details, criteria or rubric descriptors in them. Each is set up for a single marker, labelled Tutor, rather than the 1st and 2nd graders on the COM629 report. Set one up for any assessment, then use it to mark in exactly the way <a href="#use">Part 4</a> describes.</p>
+  <a class="dl" href="downloads/blank-step-mark-graders.zip" download>Download the blank graders (.zip, 5 files)</a>
+  <div class="scroll"><table class="data">
+    <thead><tr><th>File</th><th>Use it for an assessment with</th></tr></thead>
+    <tbody>
+      <tr><td><code>Step_Mark_Grader_2_LOs.xlsx</code></td><td>2 marking criteria</td></tr>
+      <tr><td><code>Step_Mark_Grader_3_LOs.xlsx</code></td><td>3 marking criteria</td></tr>
+      <tr><td><code>Step_Mark_Grader_4_LOs.xlsx</code></td><td>4 marking criteria</td></tr>
+      <tr><td><code>Step_Mark_Grader_5_LOs.xlsx</code></td><td>5 marking criteria</td></tr>
+      <tr><td><code>Step_Mark_Grader_6_LOs.xlsx</code></td><td>6 marking criteria</td></tr>
+    </tbody>
+  </table></div>
+  <p>Count the criteria you'll give a mark for, not only the learning outcomes. Two outcomes can share a criterion when they're assessed together. COM629's report does this: six learning outcomes, marked as five criteria, because LO1 and LO4 are both about presentation.</p>
+
+  <h3>Setting one up for your module</h3>
+  <div class="step"><div class="n">1</div><h3>Pick the file and save it under your module's name</h3><p>Unzip the download, open the file with the right number of criteria and save a copy, for example <code>COM123_AE1_Grader.xlsx</code>. This becomes your module's blank template.</p></div>
+  <div class="step"><div class="n">2</div><h3>Add the module details</h3><p>On Feedback Breakdown, type the module name, code, assessment name and assessment number into the pale yellow cells near the top. The other two tabs pick them up automatically. The Tutor, student name and date are left for each marking copy.</p></div>
+  <div class="step"><div class="n">3</div><h3>Add the criteria</h3><p>In each numbered row on Feedback Breakdown, type the criterion with its learning outcome numbers, taken from the module descriptor, for example "Literature survey (LO2)". The text copies to the Rubric and to Overall Grade Mark, so you only type it once.</p></div>
+  <div class="step"><div class="n">4</div><h3>Write the rubric descriptors</h3><p>On the Rubric tab, write what work in each band looks like for each criterion. The band headings, step marks and generic descriptors across the top are already filled in and are the same for every module. Leave the thin rows under each criterion alone: that's where the X marks appear.</p></div>
+  <div class="step"><div class="n">5</div><h3>Test it, then keep it as your template</h3><p>Enter a few scores and step marks to check the X marks and the grade appear, then clear them and save. From then on, save a copy of your template for each student you mark.</p></div>
+  <div class="warn"><b>Leave these alone</b>The hidden Lists tab, the white-text helper cells on Overall Grade Mark and every formula cell work the same whatever the module. Only type in the pale yellow cells, the criteria rows and the rubric descriptors. <a href="#f-overall">Part 2</a> explains what each formula does if you do need to change one, and <a href="#resize">More or fewer criteria</a> covers going beyond six.</div>
+</section>
+
+<!-- ===================== PART 1 ===================== -->
+<div class="part">Part 1 · The rules</div>
+<h2 id="rules">Step marking at Solent</h2>
+<p>From September 2024 the university started moving from letter grade marks (the old tiered A1, A2, A3 style) back to numeric marks. Before the change, tutors awarded a grade mark and student registry converted it into a number to work out the overall grade and degree classification. Now tutors award the number themselves.</p>
+<p>The numbers still follow the old tiers. You can't award any mark you like. Each band has a small set of permitted marks, called step marks, and the mark you give has to be one of them. In 2024/25 the scheme ran as a pilot with volunteer staff, with refinements expected for 2025/26, so check the current academic handbook for the latest version of the generic grade marking criteria.</p>
+<p>The difficulty is arithmetic. If you mark several learning outcomes and average them, the average usually isn't a step mark. A student who adds up their marks with a calculator needs to see a final mark that follows a clear rule. This grader does that sum and the rounding for you, in the same way every time.</p>
+
+<h3 id="bands">Bands and step marks</h3>
+<p>This is the table the whole spreadsheet is built on. It's the same information as rows 6 to 10 of the Rubric tab.</p>
+<div class="scroll">
+<table class="data">
+  <thead><tr><th>Classification</th><th>Mark range</th><th>Permitted step marks</th><th>0–10 score</th><th>Descriptor</th></tr></thead>
+  <tbody>
+    <tr class="b1"><td rowspan="4">1st (Distinction)</td><td class="c">100</td><td class="c">100</td><td class="c">10</td><td>Extraordinary, flawless, publishable (or industry standard)</td></tr>
+    <tr class="b1"><td class="c">90–99</td><td class="c">92</td><td class="c">9</td><td>Superb, outstanding, original</td></tr>
+    <tr class="b1"><td class="c">80–89</td><td class="c">83</td><td class="c">8</td><td>Articulated, highly impressive, excellent</td></tr>
+    <tr class="b1"><td class="c">70–79</td><td class="c">74</td><td class="c">7</td><td>Strong, proficient, very good</td></tr>
+    <tr class="b2"><td>2:1 (Merit)</td><td class="c">60–69</td><td class="c">62, 65, 68</td><td class="c">6</td><td>Competent, good, effective, capable</td></tr>
+    <tr class="b3"><td>2:2 (Pass)</td><td class="c">50–59</td><td class="c">52, 55, 58</td><td class="c">5</td><td>Reasonable, fair, appropriate</td></tr>
+    <tr class="b4"><td>3rd (Pass)</td><td class="c">40–49</td><td class="c">42, 45, 48</td><td class="c">4</td><td>Basic, satisfactory, acceptable</td></tr>
+    <tr class="b5"><td rowspan="3">Fail</td><td class="c" rowspan="3">0–39</td><td class="c">35</td><td class="c">3</td><td>Inadequate, incomplete, limited</td></tr>
+    <tr class="b5"><td class="c">15, 20</td><td class="c">2</td><td>Poor, unsatisfactory, weak</td></tr>
+    <tr class="b5"><td class="c">0</td><td class="c">0</td><td>No attempt, no submission, absent</td></tr>
+  </tbody>
+</table>
+</div>
+<p>From 70 upwards each band has one step mark. The 60s, 50s and 40s each have three, so the marker decides whether the work is low, mid or high in the band.</p>
+
+<h3 id="scale">The 0 to 10 scale</h3>
+<p>The generic marking criteria also give each band a number from 0 to 10. The grader uses that number as the first decision for every criterion: which band does this work fall into? A 6 means "the 60s", a 9 means "the 90s". There's no 1, and 3 is a marginal fail, which is always 35.</p>
+<p>So marking each criterion is a two-step decision:</p>
+<ol>
+  <li>Pick the band, as a score from 0 to 10, on the Feedback Breakdown tab. This places the X on the rubric.</li>
+  <li>Pick the step mark within that band, on the Overall Grade Mark tab. For a 6 that means 62, 65 or 68. For a 9 it can only be 92.</li>
+</ol>
+<p>The final grade is worked out from the step marks, not the 0 to 10 scores.</p>
+
+<h3 id="templates">Choosing a template</h3>
+<p>The generic graders come in versions for three, four, five, six and seven learning outcomes. Most assessments have between four and six. Pick the one that matches the learning outcomes on your module descriptor, because those are what the module was validated against.</p>
+<p>COM629 has six learning outcomes but uses the five-criterion version. LO1 and LO4 are both about presentation and communication, so they're marked together as criterion 1.</p>
+
+<h3 id="rounding">How the final mark is rounded</h3>
+<p>The five step marks are averaged, and the average is moved to a step mark. The rule is that it stays in the band it's in. A 59.9 average stays in the 50s and becomes 58. It is not pushed up to 62. Within the 60s, 50s and 40s, the average goes to whichever of the three step marks it's closest to, with the split points at roughly the thirds of the band.</p>
+<div class="scroll">
+<table class="data">
+  <thead><tr><th>Average of the step marks</th><th>Final mark</th><th>Average of the step marks</th><th>Final mark</th></tr></thead>
+  <tbody>
+    <tr><td class="c">98 and above</td><td class="c">100</td><td class="c">50 to 53.99</td><td class="c">52</td></tr>
+    <tr><td class="c">90 to 97.99</td><td class="c">92</td><td class="c">47 to 49.99</td><td class="c">48</td></tr>
+    <tr><td class="c">80 to 89.99</td><td class="c">83</td><td class="c">44 to 46.99</td><td class="c">45</td></tr>
+    <tr><td class="c">70 to 79.99</td><td class="c">74</td><td class="c">40 to 43.99</td><td class="c">42</td></tr>
+    <tr><td class="c">67 to 69.99</td><td class="c">68</td><td class="c">34 to 39.99</td><td class="c">35</td></tr>
+    <tr><td class="c">64 to 66.99</td><td class="c">65</td><td class="c">19 to 33.99</td><td class="c">20</td></tr>
+    <tr><td class="c">60 to 63.99</td><td class="c">62</td><td class="c">14 to 18.99</td><td class="c">15</td></tr>
+    <tr><td class="c">57 to 59.99</td><td class="c">58</td><td class="c">below 14</td><td class="c">0</td></tr>
+    <tr><td class="c">54 to 56.99</td><td class="c">55</td><td></td><td></td></tr>
+  </tbody>
+</table>
+</div>
+<div class="round" id="roundbox">
+  <b>Try the rule.</b> Drag the slider to set an average and see which step mark it becomes.
+  <input type="range" id="avgRange" min="0" max="100" step="0.1" value="58.4" aria-label="Average of step marks">
+  <div class="readout"><div>Average <span class="big" id="avgVal">58.4</span></div><div>Final mark <span class="big" id="avgOut" style="color:var(--blue)">58</span></div><div id="avgDesc" class="muted"></div></div>
+  <div class="bar" id="avgBar"></div>
+</div>
+<div class="note"><b>Worth knowing before a student asks</b>Because the mark can only move within its band, some gaps are large. An average of 89 becomes 83, and an average of 33 becomes 20. That isn't the spreadsheet being harsh. It's what step marking does when an average has to be turned into one of a few permitted numbers.</div>
+
+<!-- ===================== PART 2 ===================== -->
+<div class="part">Part 2 · How it works</div>
+<h2 id="map">The four tabs</h2>
+<p>Information flows in one direction. You type on the first tab and pick step marks on the third. Everything else is filled in by formulas.</p>
+<div class="flow">
+  <div class="box"><span class="tag t-in">you type here</span><h4>1. Feedback Breakdown</h4><p>Student, date, graders, and a 0 to 10 score for each criterion.</p></div>
+  <div class="box"><span class="tag t-auto">automatic</span><h4>2. Rubric</h4><p>The full marking criteria. An X appears under the band each score points to.</p></div>
+  <div class="box"><span class="tag t-in">you pick here</span><h4>3. Overall Grade Mark</h4><p>Choose a step mark per criterion. The sheet averages, rounds and adds the descriptor. You write the feedback here.</p></div>
+  <div class="box"><span class="tag t-hid">hidden</span><h4>4. Lists</h4><p>Which step marks each score allows. Feeds the dropdowns and the checks.</p></div>
+</div>
+<p>Pale yellow cells are for input. Anything you need to fill in turns red while it's empty. A few helper cells on Overall Grade Mark are formatted in white text so students don't see them. They're described below.</p>
+
+<h3 id="f-feedback">Feedback Breakdown</h3>
+<figure><img src="images/feedback-filled.png" alt="Feedback Breakdown tab filled in for Alex Taylor with scores 9, 6, 5, 4 and 3" loading="lazy"><figcaption>Feedback Breakdown with the worked example filled in.</figcaption></figure>
+<p>This is the only tab where the student and admin details are typed. Every other tab picks them up from here.</p>
+<div class="scroll"><table class="data">
+  <thead><tr><th>Cell</th><th>What goes in it</th><th>Used by</th></tr></thead>
+  <tbody>
+    <tr><td><code>H4</code></td><td>Marking date</td><td>Rubric R4, Overall E5</td></tr>
+    <tr><td><code>D6</code></td><td>Student name</td><td>Rubric G4, Overall D5</td></tr>
+    <tr><td><code>D7</code>, <code>J7</code>, <code>D8</code>, <code>K8</code></td><td>Module name, code, assessment name, number (already set for COM629)</td><td>Headers on the other tabs</td></tr>
+    <tr><td><code>D10</code>, <code>D11</code></td><td>1st grader (supervisor), 2nd grader</td><td>Overall D34, F34</td></tr>
+    <tr><td><code>C14</code>–<code>C19</code></td><td>Criterion and learning outcome text, copied from the module descriptor</td><td>Rubric column C, Overall column D</td></tr>
+    <tr><td><code>G14</code>, <code>G15</code>, <code>G16</code>, <code>G18</code>, <code>G19</code></td><td>0 to 10 score for criteria 1 to 5</td><td>Rubric X cells, Overall column E</td></tr>
+  </tbody>
+</table></div>
+<p>Criterion 3 is a merged block covering rows 16 and 17, which is why the score cells skip row 17.</p>
+
+<div class="step"><div class="n">1</div><h3>The score dropdown</h3>
+<p>Each score cell has a data validation list (Data › Data Validation › Allow: List) with this source:</p>
+<div class="formula"><div class="head"><span>Data validation source · <span class="cell">G14:I19</span></span><button class="copy">Copy</button></div><pre><span class="str">0,2,3,4,5,6,7,8,9,10</span></pre></div>
+<p>Typing the values straight into the Source box, separated by commas, is the simplest kind of list. Leaving out 1 means nobody can enter a score the rubric has no column for.</p></div>
+
+<div class="step"><div class="n">2</div><h3>The date cell</h3>
+<p>H4 has date validation (Allow: Date, between 01/01/2020 and 31/12/2040) so text or a mistyped number is rejected. Selecting the cell shows a tip. Desktop Excel has no calendar picker for cells, but in Excel for the web, double-clicking a date cell opens one. On a Mac, <kbd>Cmd</kbd>+<kbd>;</kbd> types today's date (<kbd>Ctrl</kbd>+<kbd>;</kbd> on Windows).</p></div>
+
+<h3 id="f-rubric">Rubric</h3>
+<figure><img src="images/rubric-filled.png" alt="Rubric tab with yellow X cells in the 90s, 60s, 50s, 40s and 35 columns" loading="lazy"><figcaption>The Rubric for the worked example. Each criterion gets one highlighted X.</figcaption></figure>
+<p>The rubric holds the descriptors for each band and criterion. Nothing on it is typed when marking. The criterion names come from Feedback Breakdown (for example <code>C11 ='Feedback Breakdown'!C14</code>), and so do the header details.</p>
+<p>Under each criterion is a thin row of ten cells, one per band column. Each cell asks one question: is this criterion's score equal to my band's number?</p>
+
+<div class="formula"><div class="head"><span>Rubric <span class="cell">D12</span> (the 10 column, criterion 1)</span><button class="copy">Copy</button></div><pre>=<span class="fn">IF</span>(<span class="fn">AND</span>(<span class="ref">'Feedback Breakdown'!G14</span>&lt;&gt;<span class="str">""</span>,<span class="ref">'Feedback Breakdown'!G14</span>=<span class="num">10</span>),<span class="str">"X"</span>,<span class="str">""</span>)</pre></div>
+<table class="params"><thead><tr><th>Part</th><th>What it does</th></tr></thead><tbody>
+<tr><td>'Feedback Breakdown'!G14</td><td>Criterion 1's score. Rows 14, 16, 18 and 20 of the Rubric point at G15, G16, G18 and G19 instead.</td></tr>
+<tr><td>&lt;&gt;""</td><td>Checks a score has been entered. Excel treats an empty cell as 0, so without this test every blank row would put an X under "No attempt".</td></tr>
+<tr><td>=10</td><td>The band number for this column. It changes across the row: 10, 9, 8, 7, 6, 5, 4, 3, 2, 0.</td></tr>
+<tr><td>"X", ""</td><td>Shows X when both tests pass, otherwise nothing.</td></tr>
+</tbody></table>
+<p>The ten cells per row live in columns D, E, F, G, H, K, N, Q, R and T, which are the first columns of each band. Only one score can match, so each row has exactly one X.</p>
+<p>The yellow highlight is conditional formatting (Home › Conditional Formatting › Highlight Cells Rules › Text that Contains… › <code>X</code>). Excel stores that rule as <code>NOT(ISERROR(SEARCH("X",D12)))</code>, which you'll see if you open Manage Rules.</p>
+
+<h3 id="f-lists">Lists and named ranges</h3>
+<p>The hidden Lists tab records which step marks each score allows. To see it, right-click any sheet tab and choose Unhide.</p>
+<div class="scroll"><table class="data">
+<thead><tr><th>Row</th><th>Score (A)</th><th>B</th><th>C</th><th>D</th><th>Named range</th></tr></thead>
+<tbody>
+<tr><td class="c">2</td><td class="c">10</td><td class="c">100</td><td></td><td></td><td><code>Score_10</code> = Lists!$B$2:$B$2</td></tr>
+<tr><td class="c">3</td><td class="c">9</td><td class="c">92</td><td></td><td></td><td><code>Score_9</code></td></tr>
+<tr><td class="c">4</td><td class="c">8</td><td class="c">83</td><td></td><td></td><td><code>Score_8</code></td></tr>
+<tr><td class="c">5</td><td class="c">7</td><td class="c">74</td><td></td><td></td><td><code>Score_7</code></td></tr>
+<tr><td class="c">6</td><td class="c">6</td><td class="c">62</td><td class="c">65</td><td class="c">68</td><td><code>Score_6</code> = Lists!$B$6:$D$6</td></tr>
+<tr><td class="c">7</td><td class="c">5</td><td class="c">52</td><td class="c">55</td><td class="c">58</td><td><code>Score_5</code></td></tr>
+<tr><td class="c">8</td><td class="c">4</td><td class="c">42</td><td class="c">45</td><td class="c">48</td><td><code>Score_4</code></td></tr>
+<tr><td class="c">9</td><td class="c">3</td><td class="c">35</td><td></td><td></td><td><code>Score_3</code></td></tr>
+<tr><td class="c">10</td><td class="c">2</td><td class="c">15</td><td class="c">20</td><td></td><td><code>Score_2</code> = Lists!$B$10:$C$10</td></tr>
+<tr><td class="c">11</td><td class="c">0</td><td class="c">0</td><td></td><td></td><td><code>Score_0</code></td></tr>
+</tbody></table></div>
+<p>Each row has a name, set up in Formulas › Name Manager. The names follow a pattern, <code>Score_</code> plus the score, which is what lets a formula build the name it needs from whatever score has been entered.</p>
+
+<h3 id="f-overall">Overall Grade Mark</h3>
+<figure><img src="images/overall-filled.png" alt="Overall Grade Mark tab showing step marks 92, 68, 55, 42, 35 and an overall grade of 58" loading="lazy"><figcaption>Overall Grade Mark for the worked example: an average of 58.4 becomes 58.</figcaption></figure>
+<p>This tab does the arithmetic. Here's every formula, roughly in the order Excel uses them.</p>
+
+<div class="step"><div class="n">1</div><h3>Bring the scores across (column E)</h3>
+<div class="formula"><div class="head"><span>Overall <span class="cell">E12</span> (and E14, E16, E18, E20)</span><button class="copy">Copy</button></div><pre>=<span class="fn">IF</span>(<span class="ref">'Feedback Breakdown'!G14</span>=<span class="str">""</span>,<span class="str">""</span>,<span class="ref">'Feedback Breakdown'!G14</span>)</pre></div>
+<p>Copies the 0 to 10 score. A plain <code>='Feedback Breakdown'!G14</code> would show 0 for an empty cell, which looks like a real score, so the IF keeps it blank until something is entered. The other rows point at G15, G16, G18 and G19.</p></div>
+
+<div class="step"><div class="n">2</div><h3>The step mark dropdown (column G)</h3>
+<p>Each step mark cell (G12, G14, G16, G18, G20) has a data validation list whose source is a formula:</p>
+<div class="formula"><div class="head"><span>Data validation source · <span class="cell">G12</span></span><button class="copy">Copy</button></div><pre>=<span class="fn">INDIRECT</span>(<span class="str">"Score_"</span>&amp;<span class="ref">$E$12</span>)</pre></div>
+<table class="params"><thead><tr><th>Part</th><th>What it does</th></tr></thead><tbody>
+<tr><td>"Score_"&amp;$E$12</td><td>Joins the text <code>Score_</code> to the score in E12. A score of 6 gives the text <code>Score_6</code>.</td></tr>
+<tr><td>INDIRECT(…)</td><td>Turns that text into a real reference, here the named range Score_6, which is Lists!B6:D6.</td></tr>
+</tbody></table>
+<p>So the dropdown offers 62, 65 and 68 for a 6, and only 92 for a 9. If column E is empty, the reference fails and Excel won't accept any value, which stops a step mark being chosen before a score exists. The validation error message tells the marker why.</p></div>
+
+<div class="step"><div class="n">3</div><h3>The mismatch check (hidden column I)</h3>
+<p>Data validation only checks a value when it's typed. If someone changes a score on Feedback Breakdown after choosing the step mark, the old step mark stays. This hidden helper catches that.</p>
+<div class="formula"><div class="head"><span>Overall <span class="cell">I12</span> (white text)</span><button class="copy">Copy</button></div><pre>=<span class="fn">IF</span>(<span class="fn">OR</span>(<span class="ref">E12</span>=<span class="str">""</span>,<span class="ref">G12</span>=<span class="str">""</span>),<span class="str">""</span>,<span class="fn">IF</span>(<span class="fn">COUNTIF</span>(<span class="fn">INDIRECT</span>(<span class="str">"Score_"</span>&amp;<span class="ref">E12</span>),<span class="ref">G12</span>)=<span class="num">0</span>,<span class="num">1</span>,<span class="num">0</span>))</pre></div>
+<table class="params"><thead><tr><th>Part</th><th>What it does</th></tr></thead><tbody>
+<tr><td>OR(E12="",G12="")</td><td>Does nothing until both a score and a step mark exist.</td></tr>
+<tr><td>INDIRECT("Score_"&amp;E12)</td><td>The list of allowed step marks, as in the dropdown.</td></tr>
+<tr><td>COUNTIF(list, G12)</td><td>How many times the chosen step mark appears in that list: 1 if it's allowed, 0 if not.</td></tr>
+<tr><td>=0, 1, 0</td><td>Returns 1 for a mismatch, 0 for a match.</td></tr>
+</tbody></table>
+<p>A conditional formatting rule on G12 (<code>=$I$12=1</code>) fills the step mark red when it doesn't match. I21 adds up the flags:</p>
+<div class="formula"><div class="head"><span>Overall <span class="cell">I21</span> (white text)</span><button class="copy">Copy</button></div><pre>=<span class="fn">SUM</span>(<span class="ref">I12:I20</span>)</pre></div></div>
+
+<div class="step"><div class="n">4</div><h3>The average (hidden H21)</h3>
+<div class="formula"><div class="head"><span>Overall <span class="cell">H21</span> (white text)</span><button class="copy">Copy</button></div><pre>=<span class="fn">IF</span>(<span class="fn">COUNT</span>(<span class="ref">G12:G20</span>)=<span class="num">0</span>,<span class="str">""</span>,<span class="fn">AVERAGE</span>(<span class="ref">G12:G20</span>))</pre></div>
+<p>G12:G20 includes merged cells, but only the top cell of each block holds a value, so this averages the five step marks. Every criterion carries the same weight. <code>COUNT</code> counts numbers only, and the IF avoids a <code>#DIV/0!</code> error on a blank sheet.</p></div>
+
+<div class="step"><div class="n">5</div><h3>Is the sheet finished? (C23)</h3>
+<div class="formula"><div class="head"><span>Overall <span class="cell">C23</span></span><button class="copy">Copy</button></div><pre>=<span class="fn">IF</span>(<span class="fn">COUNT</span>(<span class="ref">E12:E20</span>)&lt;<span class="num">5</span>,
+   <span class="str">"Not finished: "</span>&amp;(<span class="num">5</span>-<span class="fn">COUNT</span>(<span class="ref">E12:E20</span>))&amp;<span class="str">" criteria still need a 0-10 score on Feedback Breakdown"</span>,
+ <span class="fn">IF</span>(<span class="fn">COUNT</span>(<span class="ref">G12:G20</span>)&lt;<span class="num">5</span>,
+   <span class="str">"Not finished: "</span>&amp;(<span class="num">5</span>-<span class="fn">COUNT</span>(<span class="ref">G12:G20</span>))&amp;<span class="str">" step mark(s) still to choose"</span>,
+ <span class="fn">IF</span>(<span class="ref">I21</span>&gt;<span class="num">0</span>,
+   <span class="str">"Check: "</span>&amp;<span class="ref">I21</span>&amp;<span class="str">" step mark(s) do not match the 0-10 score (shown in red)"</span>,
+   <span class="str">""</span>)))</pre></div>
+<p>Three checks in order: are all five scores in, are all five step marks in, and do they all match? The first one that fails writes its message. When everything is in order the cell is empty. The final grade formula uses this cell as its on/off switch.</p>
+<p>The <code>5</code> appears four times. It's the number of criteria, and it's the main thing to change if you build a grader with a different number (see <a href="#resize">Part 3</a>).</p>
+<div class="pair">
+<figure><img src="images/overall-scores.png" alt="Overall Grade Mark with scores in but no step marks, showing the not finished message" loading="lazy"><figcaption>Scores entered, step marks not chosen yet.</figcaption></figure>
+<figure><img src="images/overall-mismatch.png" alt="Overall Grade Mark with a 45 against a score of 6 shown in red and no grade" loading="lazy"><figcaption>A 45 against a score of 6: flagged red and no grade.</figcaption></figure>
+</div></div>
+
+<h3 id="f-grade">The final grade formula</h3>
+<div class="formula"><div class="head"><span>Overall <span class="cell">E21</span> (Overall Grade)</span><button class="copy">Copy</button></div><pre>=<span class="fn">IF</span>(<span class="ref">C23</span>&lt;&gt;<span class="str">""</span>,<span class="str">""</span>,
+ <span class="fn">LOOKUP</span>(<span class="ref">H21</span>,
+   {<span class="num">0</span>,<span class="num">14</span>,<span class="num">19</span>,<span class="num">34</span>,<span class="num">40</span>,<span class="num">44</span>,<span class="num">47</span>,<span class="num">50</span>,<span class="num">54</span>,<span class="num">57</span>,<span class="num">60</span>,<span class="num">64</span>,<span class="num">67</span>,<span class="num">70</span>,<span class="num">80</span>,<span class="num">90</span>,<span class="num">98</span>},
+   {<span class="num">0</span>,<span class="num">15</span>,<span class="num">20</span>,<span class="num">35</span>,<span class="num">42</span>,<span class="num">45</span>,<span class="num">48</span>,<span class="num">52</span>,<span class="num">55</span>,<span class="num">58</span>,<span class="num">62</span>,<span class="num">65</span>,<span class="num">68</span>,<span class="num">74</span>,<span class="num">83</span>,<span class="num">92</span>,<span class="num">100</span>}))</pre></div>
+<table class="params"><thead><tr><th>Part</th><th>What it does</th></tr></thead><tbody>
+<tr><td>IF(C23&lt;&gt;"","",…)</td><td>Shows no grade while the status cell has a message, so an unfinished or inconsistent sheet can't produce a mark.</td></tr>
+<tr><td>H21</td><td>The value to look up: the average of the step marks.</td></tr>
+<tr><td>{0,14,19,…,98}</td><td>The lookup vector: the threshold where each final mark starts. It must be in ascending order.</td></tr>
+<tr><td>{0,15,20,…,100}</td><td>The result vector: the step mark for each threshold, in the same position.</td></tr>
+</tbody></table>
+<p>LOOKUP finds the largest threshold that is less than or equal to the average and returns the step mark in the same position. For an average of 58.4 the largest threshold not above it is 57, which is in position 10, and position 10 of the result list is 58.</p>
+<p>The curly brackets are array constants: lists typed straight into the formula, so no lookup table is needed on the sheet. The thresholds are the left-hand column of the rounding table in <a href="#rounding">Part 1</a>. To change the rounding rule, change those numbers.</p>
+<p>The result is a real number, so it can be copied into a marks list, added up and sorted.</p>
+
+<div class="formula"><div class="head"><span>Overall <span class="cell">C22</span> (descriptor)</span><button class="copy">Copy</button></div><pre>=<span class="fn">IF</span>(<span class="ref">E21</span>=<span class="str">""</span>,<span class="str">""</span>,
+ <span class="fn">CHOOSE</span>(<span class="fn">MATCH</span>(<span class="ref">E21</span>,{<span class="num">0</span>,<span class="num">15</span>,<span class="num">35</span>,<span class="num">42</span>,<span class="num">52</span>,<span class="num">62</span>,<span class="num">74</span>,<span class="num">83</span>,<span class="num">92</span>,<span class="num">100</span>},<span class="num">1</span>),
+   <span class="ref">K17</span>,<span class="ref">K16</span>,<span class="ref">K15</span>,<span class="ref">K14</span>,<span class="ref">K13</span>,<span class="ref">K12</span>,<span class="ref">K11</span>,<span class="ref">K10</span>,<span class="ref">K9</span>,<span class="ref">K7</span>))</pre></div>
+<table class="params"><thead><tr><th>Part</th><th>What it does</th></tr></thead><tbody>
+<tr><td>MATCH(E21,{0,15,35,…},1)</td><td>The 1 means "largest value less than or equal to". It returns the position of the band the grade sits in. 58 matches 52, which is position 5. 15 and 20 both land on 15, and 62, 65 and 68 all land on 62.</td></tr>
+<tr><td>CHOOSE(n, K17, K16, …)</td><td>Returns the nth item in the list. Position 5 is K13, "Reasonable, fair, appropriate".</td></tr>
+<tr><td>K7:K17</td><td>The descriptor text in the hidden lookup table on the right of the tab (columns J and K, white text).</td></tr>
+</tbody></table>
+
+<h3 id="f-reminders">Reminders and checks</h3>
+<p>The sheet flags anything a marker tends to forget. These are all conditional formatting rules that fill the cell red while it's empty:</p>
+<div class="scroll"><table class="data">
+<thead><tr><th>Tab</th><th>Applies to</th><th>Rule</th></tr></thead>
+<tbody>
+<tr><td>Feedback Breakdown</td><td>Student name D6:K6</td><td><code>=$D$6=""</code></td></tr>
+<tr><td>Feedback Breakdown</td><td>Date H4:J4</td><td><code>=OR($H$4="",$H$4&gt;TODAY())</code>, which also catches a date in the future</td></tr>
+<tr><td>Feedback Breakdown</td><td>Graders D10:G10, D11:G11</td><td><code>=$D$10=""</code>, <code>=$D$11=""</code></td></tr>
+<tr><td>Overall Grade Mark</td><td>Feedback box C27:H32</td><td><code>=LEN(TRIM($C$27))=0</code>, so a box with only spaces still counts as empty</td></tr>
+<tr><td>Overall Grade Mark</td><td>Name, date and grader copies D5, E5, D34, F34</td><td><code>=$D$5=""</code> and so on</td></tr>
+<tr><td>Overall Grade Mark</td><td>Step marks G12 to G20</td><td><code>=$I$12=1</code> and so on (mismatch)</td></tr>
+</tbody></table></div>
+<p>Both input tabs also have a red line that lists what's still missing (Feedback Breakdown B23, Overall Grade Mark C25):</p>
+<div class="formula"><div class="head"><span>Overall <span class="cell">C25</span> (the same formula is in Feedback Breakdown B23)</span><button class="copy">Copy</button></div><pre>=<span class="fn">IF</span>(<span class="ref">missing</span>=<span class="str">""</span>,<span class="str">""</span>,<span class="str">"Still to fill in: "</span>&amp;<span class="fn">MID</span>(<span class="ref">missing</span>,<span class="num">3</span>,<span class="num">200</span>))
+
+<span class="muted">where </span><span class="ref">missing</span><span class="muted"> is written out in full in the cell as:</span>
+<span class="fn">IF</span>(<span class="ref">'Feedback Breakdown'!D6</span>=<span class="str">""</span>,<span class="str">", student name"</span>,<span class="str">""</span>)
+&amp;<span class="fn">IF</span>(<span class="ref">'Feedback Breakdown'!H4</span>=<span class="str">""</span>,<span class="str">", marking date"</span>,<span class="str">""</span>)
+&amp;<span class="fn">IF</span>(<span class="ref">'Feedback Breakdown'!D10</span>=<span class="str">""</span>,<span class="str">", 1st grader"</span>,<span class="str">""</span>)
+&amp;<span class="fn">IF</span>(<span class="ref">'Feedback Breakdown'!D11</span>=<span class="str">""</span>,<span class="str">", 2nd grader"</span>,<span class="str">""</span>)
+&amp;<span class="fn">IF</span>(<span class="fn">LEN</span>(<span class="fn">TRIM</span>(<span class="ref">'Overall Grade Mark'!C27</span>))=<span class="num">0</span>,<span class="str">", written feedback"</span>,<span class="str">""</span>)</pre></div>
+<p>Each IF adds ", item" when something is missing. MID(…,3,200) chops off the first comma and space, so the list reads "Still to fill in: marking date, 2nd grader". When nothing is missing the joined text is empty and so is the cell.</p>
+<p>Two more links keep the other tabs tidy. Text links end in <code>&amp;""</code>, for example <code>='Feedback Breakdown'!D6&amp;""</code>, so an empty name shows as blank instead of 0. Date links use <code>=IF('Feedback Breakdown'!H4="","",'Feedback Breakdown'!H4)</code> so an empty date doesn't show as 00/01/1900.</p>
+<div class="warn"><b>Before a sheet goes to a student</b>H21, I12 to I21 and the J:K table are in white text on purpose. If you colour them to look at them, set them back to white before sending the sheet as feedback.</div>
+
+<!-- ===================== PART 3 ===================== -->
+<div class="part">Part 3 · Build your own</div>
+<h2 id="build">Step-by-step build</h2>
+<p>The quickest route is to copy the COM629 file and change it. If you'd rather start from an empty workbook, these are the steps in order. Cell addresses match the COM629 layout, so you can check against the download as you go.</p>
+
+<div class="step"><div class="n">1</div><h3>Set up the tabs</h3><p>Create four sheets: Feedback Breakdown, Rubric, Overall Grade Mark and Lists. Put the university and school headings on the first, then link the others to it, for example <code>='Feedback Breakdown'!C3</code>.</p></div>
+
+<div class="step"><div class="n">2</div><h3>Build Feedback Breakdown</h3>
+<ol>
+  <li>Add labelled input cells for student name, date, module, code, assessment, number and the graders.</li>
+  <li>Add one row per criterion, with the criterion and learning outcome text copied from your module descriptor.</li>
+  <li>Add a score cell for each criterion with Data Validation › List and the source <code>0,2,3,4,5,6,7,8,9,10</code>.</li>
+  <li>Give the date cell Data Validation › Date so only real dates are accepted.</li>
+</ol></div>
+
+<div class="step"><div class="n">3</div><h3>Build the Rubric</h3>
+<ol>
+  <li>Lay out the band columns: 100, 90s, 80s, 70s, then three columns each for the 60s, 50s and 40s, then 35, 20/15 and 0. Add the step marks, 0 to 10 numbers and descriptors across the top, as in the <a href="#bands">bands table</a>.</li>
+  <li>Link column C to the criterion text on Feedback Breakdown.</li>
+  <li>Write your descriptor for each band in each criterion row.</li>
+  <li>Under each criterion, add a thin row with the X formula in the first column of every band, changing the number at the end each time: <code>=IF(AND(score&lt;&gt;"",score=10),"X","")</code>, then 9, 8, 7, 6, 5, 4, 3, 2, 0.</li>
+  <li>Select the X rows and add Conditional Formatting › Text that Contains › <code>X</code> with a yellow fill.</li>
+</ol></div>
+
+<div class="step"><div class="n">4</div><h3>Build Lists and the named ranges</h3>
+<ol>
+  <li>On Lists, type the scores in column A and their allowed step marks across columns B to D, as in <a href="#f-lists">the Lists table</a>.</li>
+  <li>For each row, open Formulas › Name Manager › New. Name it <code>Score_10</code>, <code>Score_9</code> and so on, and set Refers to as that row's step marks only, for example <code>=Lists!$B$6:$D$6</code> for Score_6. Don't include column A or any empty cells.</li>
+  <li>Right-click the Lists tab and choose Hide.</li>
+</ol>
+<div class="tip"><b>Why the names have to follow a pattern</b>The dropdown builds the name from the score, so the 6 in Score_6 has to match the score exactly. A name like Score_Six won't be found.</div></div>
+
+<div class="step"><div class="n">5</div><h3>Build Overall Grade Mark</h3>
+<ol>
+  <li>Column D: link the criterion text, for example <code>=Rubric!C11</code>.</li>
+  <li>Column E: bring the score across with <code>=IF('Feedback Breakdown'!G14="","",'Feedback Breakdown'!G14)</code>.</li>
+  <li>Column G: select the step mark cell, open Data Validation › List and type <code>=INDIRECT("Score_"&amp;$E$12)</code> as the source, changing the row each time. Add an error message on the Error Alert tab.</li>
+  <li>Column I: add the mismatch check, <code>=IF(OR(E12="",G12=""),"",IF(COUNTIF(INDIRECT("Score_"&amp;E12),G12)=0,1,0))</code>, and the total in I21, <code>=SUM(I12:I20)</code>.</li>
+  <li>Add the average (H21), the status line (C23), the final grade (E21) and the descriptor (C22) exactly as shown in <a href="#f-overall">Part 2</a>.</li>
+  <li>Add the descriptor table in J7:K17 that C22 reads from.</li>
+  <li>Add a conditional formatting rule to each step mark, <code>=$I$12=1</code> with a red fill, changing the row each time.</li>
+</ol></div>
+
+<div class="step"><div class="n">6</div><h3>Add the reminders</h3><p>Add the red conditional formatting rules and the "Still to fill in" line from <a href="#f-reminders">Reminders and checks</a>. Point the references at your own cells.</p></div>
+
+<div class="step"><div class="n">7</div><h3>Hide the helpers and test</h3>
+<ol>
+  <li>Set the font colour of H21, column I and the J:K table to white.</li>
+  <li>Test a blank sheet: there should be no grade, no X marks, and red reminders.</li>
+  <li>Test the worked example below. Scores 9, 6, 5, 4, 3 with step marks 92, 68, 55, 42, 35 should give 58.</li>
+  <li>Change one score after choosing its step mark and check the step mark turns red and the grade disappears.</li>
+</ol></div>
+
+<h3 id="resize">More or fewer criteria</h3>
+<p>If your assessment has a different number of criteria, add or remove a row on each tab and update the formulas that count rows. This is the list of what to change:</p>
+<div class="scroll"><table class="data">
+<thead><tr><th>Where</th><th>What to change</th></tr></thead>
+<tbody>
+<tr><td>Feedback Breakdown</td><td>Add or delete the criterion rows and score cells. Extend the score dropdown to the new cells.</td></tr>
+<tr><td>Rubric</td><td>Add or delete a criterion row and its X row. Point the new X formulas at the new score cell.</td></tr>
+<tr><td>Overall Grade Mark, columns D, E, G and I</td><td>Add or delete a row of links, a dropdown, a mismatch check and a red rule.</td></tr>
+<tr><td>Overall H21 and I21</td><td>Make the ranges (G12:G20, I12:I20) cover every criterion row.</td></tr>
+<tr><td>Overall C23</td><td>Replace each <code>5</code> with your number of criteria, and make the COUNT ranges cover every row.</td></tr>
+</tbody></table></div>
+<p>Nothing else depends on the number of criteria. The final grade, descriptor and rounding work whatever the count.</p>
+<div class="note"><b>Weighted criteria</b>The grader gives every criterion equal weight, which is what COM629 needs. If your assessment weights criteria differently, H21 is the only formula to change. For example, <code>=SUMPRODUCT(G12:G20,W12:W20)/SUM(W12:W20)</code> uses weights typed in column W.</div>
+
+<!-- ===================== PART 4 ===================== -->
+<div class="part">Part 4 · Grade a student</div>
+<h2 id="use">Marking with the sheet</h2>
+<p>Save a copy of the blank grader for each student first, for example <code>COM629_AE2_Alex_Taylor.xlsx</code>. Then work through the steps.</p>
+
+<div class="step"><div class="n">1</div><h3>Fill in the details</h3>
+<p>On Feedback Breakdown, enter the date (H4), student name (D6) and both graders (D10, D11). These cells start red and turn yellow when filled. Module, code and assessment are already set for COM629.</p>
+<figure class="half"><img src="images/feedback-blank.png" alt="Blank Feedback Breakdown tab with red empty cells" loading="lazy"><figcaption>A blank sheet. Red cells are still to fill in.</figcaption></figure></div>
+
+<div class="step"><div class="n">2</div><h3>Choose a band for each criterion</h3>
+<p>Read the work against the Rubric and give each criterion a score from 0 to 10 using the dropdown in the Score column. Ask yourself which band the work is in, not the exact mark yet. A 6 means the 60s, a 3 means a marginal fail.</p></div>
+
+<div class="step"><div class="n">3</div><h3>Check the Rubric</h3>
+<p>Open the Rubric tab. Each criterion now has one yellow X under its band. This is the descriptor the student will read, so check it matches your judgement. If it doesn't, change the score.</p>
+<figure><img src="images/rubric-scores.png" alt="Rubric with X marks placed" loading="lazy"><figcaption>X marks appear as soon as the scores are entered.</figcaption></figure></div>
+
+<div class="step"><div class="n">4</div><h3>Choose the step marks</h3>
+<p>On Overall Grade Mark, use the dropdown in Step Mark Grade for each criterion. It only offers marks that fit the score. Where there are three, decide where in the band the work sits: low (62), mid (65) or high (68). Where there's only one, such as 92 or 35, just pick it.</p></div>
+
+<div class="step"><div class="n">5</div><h3>Read the grade</h3>
+<p>Once all five step marks are in and match their scores, the overall grade and descriptor appear. If they don't, read the red line under the grade box. It tells you what's missing or which step mark doesn't match.</p></div>
+
+<div class="step"><div class="n">6</div><h3>Write the feedback</h3>
+<p>Type the written feedback in the box under FEEDBACK. It stays red until you do. You can make the box taller if you need more room.</p></div>
+
+<div class="step"><div class="n">7</div><h3>Final checks</h3>
+<ul class="check">
+  <li>No red cells left on Feedback Breakdown or Overall Grade Mark.</li>
+  <li>No "Still to fill in" or "Not finished" lines showing.</li>
+  <li>Second grader has agreed the mark (row 36).</li>
+  <li>Hidden helper cells are still white.</li>
+</ul>
+<p>Remember that tutor grades are provisional until internal and external moderation and the Assessment Board. The note on the sheet says so.</p></div>
+
+<h3>The worked example</h3>
+<div class="scroll"><table class="data">
+<thead><tr><th>Criterion</th><th>Score</th><th>Step mark</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>1 · Presentation, reporting, referencing (LO1, LO4)</td><td class="c">9</td><td class="c">92</td><td>A 9 only allows 92</td></tr>
+<tr><td>2 · Literature survey (LO2)</td><td class="c">6</td><td class="c">68</td><td>Top of the 60s</td></tr>
+<tr><td>3 · Methodology and professional practice (LO5)</td><td class="c">5</td><td class="c">55</td><td>Middle of the 50s</td></tr>
+<tr><td>4 · Design, implementation, testing (LO3)</td><td class="c">4</td><td class="c">42</td><td>Low in the 40s</td></tr>
+<tr><td>5 · Evaluation and conclusions (LO6)</td><td class="c">3</td><td class="c">35</td><td>Marginal fail is always 35</td></tr>
+<tr><td colspan="2"><b>Average</b></td><td class="c">58.4</td><td>(92 + 68 + 55 + 42 + 35) ÷ 5</td></tr>
+<tr><td colspan="2"><b>Overall grade</b></td><td class="c">58</td><td>58.4 is at least 57, so 58: "Reasonable, fair, appropriate"</td></tr>
+</tbody></table></div>
+
+<h2 id="video">Video walkthrough</h2>
+<div class="video-slot" id="videoSlot" hidden></div>
+<p>This animated walkthrough marks the worked example from a blank sheet. Press play, or step through it at your own pace. Tick Narrate to have the captions read aloud.</p>
+<div class="player" id="player">
+  <div class="screen" id="pScreen"></div>
+  <div class="cap"><div class="t" id="pTitle"></div><div id="pText" class="muted"></div></div>
+  <div class="controls">
+    <button class="btn" id="pPrev" aria-label="Previous step">◀</button>
+    <button class="btn primary" id="pPlay">Play</button>
+    <button class="btn" id="pNext" aria-label="Next step">▶</button>
+    <div class="track" id="pTrack"><i id="pBar"></i></div>
+    <span class="count" id="pCount"></span>
+    <label><input type="checkbox" id="pVoice"> Narrate</label>
+  </div>
+</div>
+
+<h2 id="try">Try it here</h2>
+<p>This is a working copy of the grader's logic. It uses the same allowed step marks, checks, rounding thresholds and descriptors as the spreadsheet. Change a score after picking a step mark to see the mismatch check, or press the button to load the worked example.</p>
+<div class="sim" id="sim">
+  <div class="sim-grid">
+    <div>
+      <table>
+        <thead><tr><th></th><th>Criterion</th><th style="width:96px">Score (0–10)</th><th style="width:96px">Step mark</th></tr></thead>
+        <tbody id="simRows"></tbody>
+      </table>
+      <table class="rub" id="simRub"></table>
+      <div class="btnrow">
+        <button class="btn primary" id="simExample">Load the worked example</button>
+        <button class="btn" id="simClear">Clear</button>
+      </div>
+    </div>
+    <div class="out">
+      <div class="muted" style="font-size:13px">Overall Grade</div>
+      <div class="grade"><div class="big" id="simGrade">&nbsp;</div><div class="desc" id="simDesc"></div></div>
+      <div class="status" id="simStatus"></div>
+      <div class="trace" id="simTrace"></div>
+    </div>
+  </div>
+</div>
+
+<h2 id="faq">Questions and fixes</h2>
+<details><summary>The overall grade is blank</summary><p>Look at the red line under the grade box. It's blank on purpose until all five scores and step marks are in and every step mark matches its score.</p></details>
+<details><summary>A step mark has turned red</summary><p>The score on Feedback Breakdown was changed after the step mark was chosen, so the step mark no longer fits the band. Pick a new one from the dropdown.</p></details>
+<details><summary>The step mark dropdown won't let me choose anything</summary><p>There's no score for that criterion yet. Enter the 0 to 10 score on Feedback Breakdown first.</p></details>
+<details><summary>Why did a 59.9 average become 58 and not 62?</summary><p>The rounding keeps the grade in the band the average is in. 59.9 is in the 50s, and the highest 50s step mark is 58. See <a href="#rounding">the rounding rule</a>.</p></details>
+<details><summary>Can I get a calendar for the date?</summary><p>Not in desktop Excel, on a Mac or on Windows. Open the file in Excel for the web (from OneDrive or SharePoint) and double-click the date cell to get one. In the desktop app, <kbd>Cmd</kbd>+<kbd>;</kbd> on a Mac or <kbd>Ctrl</kbd>+<kbd>;</kbd> on Windows enters today's date.</p></details>
+<details><summary>I changed the number of criteria and now the grade never appears</summary><p>C23 still expects five. Change each <code>5</code> in C23 to your number of criteria and check the ranges in H21, I21 and C23 cover every row. See <a href="#resize">More or fewer criteria</a>.</p></details>
+<details><summary>Can I give a mark that isn't a step mark, like 60?</summary><p>No. Under the current rules only step marks are allowed, which is why the dropdowns only offer those.</p></details>
+
+<footer>COM629 Dissertation Project · AE2 grader guide · School of Technology and Maritime Industries, Solent University. Based on the university's generic grade marking criteria and the staff guidance on numeric grading.</footer>
+</main>
+</div>
+<div id="lightbox" role="dialog" aria-label="Enlarged screenshot"><img alt=""></div>
+
+<script>
+/* Put a video embed address here to show it above the animated walkthrough, e.g.
+   "https://www.youtube.com/embed/VIDEO_ID" or "videos/walkthrough.mp4". Leave empty to hide. */
+const WALKTHROUGH_VIDEO = "";
+
+/* ---------- grader logic, mirrors the spreadsheet ---------- */
+const ALLOWED = {10:[100],9:[92],8:[83],7:[74],6:[62,65,68],5:[52,55,58],4:[42,45,48],3:[35],2:[15,20],0:[0]};
+const TH  = [0,14,19,34,40,44,47,50,54,57,60,64,67,70,80,90,98];
+const RES = [0,15,20,35,42,45,48,52,55,58,62,65,68,74,83,92,100];
+const DESC_KEYS = [0,15,35,42,52,62,74,83,92,100];
+const DESC = ["No attempt, No submission, Absent","Poor, unsatisfactory, weak","Inadequate, incomplete, limited","Basic, satisfactory, acceptable","Reasonable, fair, appropriate","Competent, good, effective, capable","Strong, proficient, very good","Articulated, highly impressive, excellent","Superb, outstanding, original","Extraordinary, flawless, publishable (or industry standard)"];
+const lookupGrade = a => { let r = 0; TH.forEach((t,i)=>{ if (a >= t) r = RES[i]; }); return r; };
+const descFor = g => { let d = DESC[0]; DESC_KEYS.forEach((k,i)=>{ if (g >= k) d = DESC[i]; }); return d; };
+const thresholdIndex = a => { let r = 0; TH.forEach((t,i)=>{ if (a >= t) r = i; }); return r; };
+
+/* ---------- reading progress + active link ---------- */
+const links = [...document.querySelectorAll('nav.side a')];
+const targets = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+function onScroll(){
+  const h = document.documentElement;
+  document.getElementById('readbar').style.width = (h.scrollTop / (h.scrollHeight - h.clientHeight) * 100) + '%';
+  let cur = targets[0];
+  targets.forEach(t => { if (t.getBoundingClientRect().top < 140) cur = t; });
+  links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + cur.id));
+}
+document.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+links.forEach(a => a.addEventListener('click', () => document.querySelector('nav.side').classList.remove('open')));
+
+/* ---------- copy buttons ---------- */
+document.querySelectorAll('.formula').forEach(f => {
+  const b = f.querySelector('.copy'); if (!b) return;
+  b.addEventListener('click', () => {
+    const text = f.querySelector('pre').innerText.split('\n\nwhere')[0];
+    navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1400); });
+  });
+});
+
+/* ---------- lightbox ---------- */
+const lb = document.getElementById('lightbox');
+document.querySelectorAll('figure img').forEach(img => img.addEventListener('click', () => { lb.querySelector('img').src = img.src; lb.querySelector('img').alt = img.alt; lb.style.display = 'flex'; }));
+lb.addEventListener('click', () => lb.style.display = 'none');
+document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.style.display = 'none'; });
+
+/* ---------- rounding explorer ---------- */
+(function(){
+  const r = document.getElementById('avgRange'), bar = document.getElementById('avgBar');
+  const colours = ['#f85149','#f85149','#f85149','#f85149','#bc8cff','#bc8cff','#bc8cff','#db6d28','#db6d28','#db6d28','#d29922','#d29922','#d29922','#3fb950','#3fb950','#3fb950','#3fb950'];
+  RES.forEach((v,i) => { const s = document.createElement('span'); s.textContent = v; s.style.background = colours[i]; bar.appendChild(s); });
+  function upd(){
+    const a = parseFloat(r.value), g = lookupGrade(a), idx = thresholdIndex(a);
+    document.getElementById('avgVal').textContent = a.toFixed(1);
+    document.getElementById('avgOut').textContent = g;
+    const next = TH[idx+1];
+    document.getElementById('avgDesc').textContent = (next !== undefined ? `Averages from ${TH[idx]} up to ${(next - 0.01).toFixed(2)} give ${g}. ` : `Averages of ${TH[idx]} and above give ${g}. `) + descFor(g);
+    [...bar.children].forEach((s,i) => s.classList.toggle('on', i === idx));
+  }
+  r.addEventListener('input', upd); upd();
+})();
+
+/* ---------- simulator ---------- */
+const CRITERIA = ["Presentation, reporting, referencing (LO1, LO4)","Literature survey (LO2)","Methodology, project management, professional practice (LO5)","Design, implementation, testing, artefact (LO3)","Evaluation, conclusions, recommendations (LO6)"];
+const SCORES = [10,9,8,7,6,5,4,3,2,0];
+const state = CRITERIA.map(() => ({score:'', step:''}));
+const rowsEl = document.getElementById('simRows');
+CRITERIA.forEach((c,i) => {
+  const tr = document.createElement('tr'); tr.id = 'simRow' + i;
+  tr.innerHTML = `<td class="n">${i+1}</td><td>${c}</td><td><select data-k="score" data-i="${i}" aria-label="Score for criterion ${i+1}"><option value=""></option>${[0,2,3,4,5,6,7,8,9,10].map(s=>`<option>${s}</option>`).join('')}</select></td><td><select data-k="step" data-i="${i}" aria-label="Step mark for criterion ${i+1}"></select></td>`;
+  rowsEl.appendChild(tr);
+});
+rowsEl.addEventListener('change', e => {
+  const s = e.target; if (!s.dataset.k) return;
+  state[s.dataset.i][s.dataset.k] = s.value; render();
+});
+function render(){
+  state.forEach((st,i) => {
+    const sc = rowsEl.querySelector(`select[data-k=score][data-i="${i}"]`), sp = rowsEl.querySelector(`select[data-k=step][data-i="${i}"]`);
+    sc.value = st.score;
+    const allowed = st.score === '' ? [] : ALLOWED[st.score];
+    let opts = '<option value=""></option>' + allowed.map(v => `<option>${v}</option>`).join('');
+    if (st.step !== '' && !allowed.includes(+st.step)) opts += `<option>${st.step}</option>`;
+    sp.innerHTML = opts; sp.value = st.step; sp.disabled = st.score === '' && st.step === '';
+    sp.classList.toggle('bad', st.step !== '' && st.score !== '' && !allowed.includes(+st.step));
+  });
+  // rubric X grid
+  let h = '<tr><th></th>' + SCORES.map(s => `<th>${s}</th>`).join('') + '</tr>';
+  state.forEach((st,i) => { h += `<tr><td class="lab">Criterion ${i+1}</td>` + SCORES.map(s => `<td class="${st.score !== '' && +st.score === s ? 'x' : ''}">${st.score !== '' && +st.score === s ? 'X' : ''}</td>`).join('') + '</tr>'; });
+  document.getElementById('simRub').innerHTML = h;
+  // calculations, as on Overall Grade Mark
+  const scoresIn = state.filter(s => s.score !== '').length;
+  const stepsIn = state.filter(s => s.step !== '').length;
+  const mism = state.filter(s => s.score !== '' && s.step !== '' && !ALLOWED[s.score].includes(+s.step)).length;
+  let status = '';
+  if (scoresIn < 5) status = `Not finished: ${5 - scoresIn} criteria still need a 0-10 score on Feedback Breakdown`;
+  else if (stepsIn < 5) status = `Not finished: ${5 - stepsIn} step mark(s) still to choose`;
+  else if (mism > 0) status = `Check: ${mism} step mark(s) do not match the 0-10 score (shown in red)`;
+  const steps = state.filter(s => s.step !== '').map(s => +s.step);
+  const avg = steps.length ? steps.reduce((a,b) => a + b, 0) / steps.length : null;
+  const grade = status === '' ? lookupGrade(avg) : null;
+  document.getElementById('simStatus').textContent = status;
+  document.getElementById('simGrade').innerHTML = grade === null ? '&nbsp;' : grade;
+  document.getElementById('simDesc').textContent = grade === null ? '' : descFor(grade);
+  let t = `<b>H21</b> average = ${avg === null ? '(blank)' : `(${steps.join(' + ')}) ÷ ${steps.length} = ${+avg.toFixed(2)}`}<br><b>I21</b> mismatches = ${mism}<br><b>C23</b> status = ${status ? 'message, so no grade' : '(empty), so the grade is shown'}`;
+  if (grade !== null) { const k = thresholdIndex(avg); t += `<br><b>E21</b> LOOKUP: largest threshold ≤ ${+avg.toFixed(2)} is ${TH[k]} (position ${k+1}) → ${RES[k]}`; }
+  document.getElementById('simTrace').innerHTML = t;
+}
+function setSim(scores, steps){ state.forEach((s,i) => { s.score = scores[i] ?? ''; s.step = steps[i] ?? ''; }); render(); }
+document.getElementById('simExample').onclick = () => setSim(['9','6','5','4','3'], ['92','68','55','42','35']);
+document.getElementById('simClear').onclick = () => setSim([], []);
+render();
+
+/* ---------- animated walkthrough ---------- */
+const STEPS = [
+  {img:'feedback-blank', t:'Start with a blank copy', x:'Save a copy of the grader for the student. A blank sheet shows red cells for everything still to fill in.'},
+  {img:'feedback-blank', t:'Fill in the details', x:'On Feedback Breakdown, enter the date in H4, the student name in D6 and both graders in D10 and D11. Each cell turns from red to yellow once it has something in it.'},
+  {img:'feedback-filled', t:'Choose a band for each criterion', x:'Give each criterion a score from 0 to 10 from the dropdown. Here: 9 for presentation, 6 for the literature survey, 5 for methodology, 4 for the artefact and 3 for the evaluation.'},
+  {img:'rubric-scores', t:'The Rubric fills itself in', x:'Each score puts a yellow X under its band on the Rubric. Check the descriptor matches your judgement, because this is what the student reads.'},
+  {img:'overall-scores', t:'Step marks are still needed', x:'Overall Grade Mark shows the scores in column E, but there is no grade yet. The red line says five step marks are still to choose.'},
+  {img:'overall-filled', t:'Choose the step marks', x:'Each dropdown only offers marks that fit the score: 92 for the 9, then 68, 55, 42 and 35. Where there are three choices, decide where in the band the work sits.'},
+  {img:'overall-filled', t:'The grade appears', x:'The average is 58.4. The LOOKUP finds the largest threshold not above it, 57, and returns 58: Reasonable, fair, appropriate.'},
+  {img:'overall-mismatch', t:'If a score changes later', x:'Change the literature survey to a 45 and it no longer fits a score of 6. The step mark turns red and the grade disappears until it is fixed.'},
+  {img:'overall-filled', t:'Write the feedback and finish', x:'Type the written feedback in the box, check there are no red cells or warning lines left, and confirm the second grader has agreed the mark.'}
+];
+(function(){
+  const screen = document.getElementById('pScreen');
+  const imgs = {};
+  [...new Set(STEPS.map(s => s.img))].forEach(n => { const im = document.createElement('img'); im.src = `images/${n}.png`; im.alt = ''; screen.appendChild(im); imgs[n] = im; });
+  let i = 0, timer = null;
+  const voice = document.getElementById('pVoice'), play = document.getElementById('pPlay');
+  function show(n){
+    i = Math.max(0, Math.min(STEPS.length - 1, n));
+    const s = STEPS[i];
+    Object.entries(imgs).forEach(([k,im]) => im.classList.toggle('on', k === s.img));
+    screen.setAttribute('aria-label', s.t);
+    document.getElementById('pTitle').textContent = `${i+1}. ${s.t}`;
+    document.getElementById('pText').textContent = s.x;
+    document.getElementById('pBar').style.width = ((i + 1) / STEPS.length * 100) + '%';
+    document.getElementById('pCount').textContent = `${i+1} / ${STEPS.length}`;
+    if (voice.checked && 'speechSynthesis' in window){ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(s.t + '. ' + s.x); u.lang = 'en-GB'; u.rate = 1; speechSynthesis.speak(u); }
+  }
+  function stop(){ clearTimeout(timer); timer = null; play.textContent = 'Play'; }
+  function tick(){
+    const wait = Math.max(5000, STEPS[i].x.length * 65);
+    timer = setTimeout(() => { if (i < STEPS.length - 1){ show(i + 1); tick(); } else stop(); }, wait);
+  }
+  play.onclick = () => { if (timer){ stop(); if ('speechSynthesis' in window) speechSynthesis.cancel(); return; } if (i === STEPS.length - 1) show(0); else show(i); play.textContent = 'Pause'; tick(); };
+  document.getElementById('pNext').onclick = () => { stop(); show(i + 1); };
+  document.getElementById('pPrev').onclick = () => { stop(); show(i - 1); };
+  document.getElementById('pTrack').onclick = e => { stop(); const r = e.currentTarget.getBoundingClientRect(); show(Math.floor((e.clientX - r.left) / r.width * STEPS.length)); };
+  show(0);
+})();
+
+/* ---------- optional recorded video ---------- */
+if (WALKTHROUGH_VIDEO){
+  const slot = document.getElementById('videoSlot');
+  slot.innerHTML = /\.mp4($|\?)/i.test(WALKTHROUGH_VIDEO) ? `<video controls preload="metadata" src="${WALKTHROUGH_VIDEO}"></video>` : `<iframe src="${WALKTHROUGH_VIDEO}" title="Video walkthrough" allowfullscreen></iframe>`;
+  slot.hidden = false;
+}
+</script>
+</body>
+</html>

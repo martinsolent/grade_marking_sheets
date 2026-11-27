@@ -1,4 +1,4 @@
-# Grade Marking Sheets Guide
+# COM629 step-mark grader guide
 
 A single-page guide to the Excel graders used for marking the COM629 Dissertation Project at Solent University, plus blank versions of the grader that can be set up for any module.
 
