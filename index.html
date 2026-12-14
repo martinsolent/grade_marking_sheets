@@ -183,6 +183,7 @@ footer{margin-top:80px;color:var(--muted);font-size:13px;border-top:1px solid va
   <div class="progress"><i id="readbar"></i></div>
   <h4>Start</h4>
   <a href="#intro">What this guide covers</a>
+  <a href="#own-module">Blank graders: video and download</a>
   <a href="#blank-graders">Blank graders for other modules</a>
   <h4>Part 1 · The rules</h4>
   <a href="#rules">Step marking at Solent</a>
@@ -220,6 +221,16 @@ footer{margin-top:80px;color:var(--muted);font-size:13px;border-top:1px solid va
     <figcaption id="explainerCap">Explainer (about two and a half minutes, narrated with captions): filling in the grader for one student, from saving a copy to the final checks, including what to do if Excel shows [Group].</figcaption>
   </figure>
   <a class="dl" href="downloads/COM629_AE2_Grader_2026.xlsx" download>Download the blank grader (.xlsx)</a>
+  <h2 id="own-module">Blank graders for your own module</h2>
+  <p>Marking something other than COM629? These blank sheets are ready for your module's learning outcomes, marking criteria, module name and assessment name. They have a single marker, the Tutor.</p>
+  <figure class="explainer">
+    <video controls playsinline preload="metadata" poster="videos/setting-up-a-blank-grader-poster.jpg" aria-describedby="setupCap">
+      <source src="videos/setting-up-a-blank-grader.mp4" type="video/mp4">
+    </video>
+    <figcaption id="setupCap">Walkthrough (just over a minute, narrated with captions): downloading a blank grader and setting it up for your module.</figcaption>
+  </figure>
+  <a class="dl" href="downloads/blank-step-mark-graders.zip" download>Download the blank graders (.zip, 5 files)</a>
+  <p>There's more about <a href="#blank-graders">which file to pick and how to set it up</a> below.</p>
   <p>You can read it from top to bottom, or jump in:</p>
   <ul>
     <li>Marking with the sheet and want the steps? Go to <a href="#use">Part 4</a>.</li>
@@ -231,7 +242,7 @@ footer{margin-top:80px;color:var(--muted);font-size:13px;border-top:1px solid va
 
 <section id="blank-graders">
   <h2>Blank graders for other modules</h2>
-  <p>The COM629 grader is one version of a general pattern. These blank versions use the same layout, formulas, checks and reminders, but have no module details, criteria or rubric descriptors in them. Like the COM629 report, each has a 1st and 2nd grader. Unlike it, Overall Grade Mark is protected to guard against accidental changes. Set one up for any assessment, then use it to mark in exactly the way <a href="#use">Part 4</a> describes.</p>
+  <p>The COM629 grader is one version of a general pattern. These blank versions use the same layout, formulas, checks and reminders, but have no module details, criteria or rubric descriptors in them. Each is set up for a single marker, labelled Tutor, rather than the 1st and 2nd graders on the COM629 report. Overall Grade Mark is also protected to guard against accidental changes. Set one up for any assessment, then use it to mark in exactly the way <a href="#use">Part 4</a> describes.</p>
   <a class="dl" href="downloads/blank-step-mark-graders.zip" download>Download the blank graders (.zip, 5 files)</a>
   <div class="scroll"><table class="data">
     <thead><tr><th>File</th><th>Use it for an assessment with</th></tr></thead>
@@ -247,12 +258,12 @@ footer{margin-top:80px;color:var(--muted);font-size:13px;border-top:1px solid va
 
   <h3 id="grouping">Before you type: check for [Group]</h3>
   <div class="warn"><b>If the title bar says [Group], stop</b>More than one sheet tab is selected, so anything you type or delete goes into the same cell on each of them. Right-click any sheet tab, choose <strong>Ungroup Sheets</strong>, and check that [Group] has gone. Sheets get grouped by Shift-clicking or Cmd/Ctrl-clicking tabs, often when printing several at once. Ungroup before you save, because Excel saves the selection with the file.</div>
-  <p>In the blank graders, only these cells on Overall Grade Mark are unlocked: the step marks, the feedback box and the YES agreement box. The other cells there are locked, so Excel should refuse a grouped entry that would overwrite one. The unlocked cells can still be typed over or cleared while the tabs are grouped, including step marks when you edit the scores on Feedback Breakdown. The Rubric is not protected at all.</p>
+  <p>In the blank graders, only these cells on Overall Grade Mark are unlocked: the step marks and the feedback box. The other cells there are locked, so Excel should refuse a grouped entry that would overwrite one. The unlocked cells can still be typed over or cleared while the tabs are grouped, including step marks when you edit the scores on Feedback Breakdown. The Rubric is not protected at all.</p>
   <p>With the tabs ungrouped, deleting a detail or a score on Feedback Breakdown also empties the place where Overall Grade Mark shows it, because that cell is a formula. That is expected. Your step marks and written feedback stay where they are.</p>
 
   <h3>Setting one up for your module</h3>
   <div class="step"><div class="n">1</div><h3>Pick the file and save it under your module's name</h3><p>Unzip the download, open the file with the right number of criteria and save a copy, for example <code>COM123_AE1_Grader.xlsx</code>. This becomes your module's blank template.</p></div>
-  <div class="step"><div class="n">2</div><h3>Add the module details</h3><p>On Feedback Breakdown, type the module name, code, assessment name and assessment number into the pale yellow cells near the top. The other two tabs pick them up automatically. The graders, student name and date are left for each marking copy.</p></div>
+  <div class="step"><div class="n">2</div><h3>Add the module details</h3><p>On Feedback Breakdown, type the module name, code, assessment name and assessment number into the pale yellow cells near the top. The other two tabs pick them up automatically. The Tutor, student name and date are left for each marking copy.</p></div>
   <div class="step"><div class="n">3</div><h3>Add the criteria</h3><p>In each numbered row on Feedback Breakdown, type the criterion with its learning outcome numbers, taken from the module descriptor, for example "Literature survey (LO2)". The text copies to the Rubric and to Overall Grade Mark, so you only type it once.</p></div>
   <div class="step"><div class="n">4</div><h3>Write the rubric descriptors</h3><p>On the Rubric tab, write what work in each band looks like for each criterion. The band headings, step marks and generic descriptors across the top are already filled in and are the same for every module. Leave the thin rows under each criterion alone: that's where the X marks appear.</p></div>
   <div class="step"><div class="n">5</div><h3>Test it, then keep it as your template</h3><p>Enter a few scores and step marks to check the X marks and the grade appear, then clear them, make sure only Feedback Breakdown is selected, and save. From then on, save a copy of your template for each student you mark.</p></div>

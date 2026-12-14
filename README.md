@@ -8,6 +8,7 @@ Solent moved from letter grade marks back to numeric marks from September 2024. 
 
 - An explainer video (about two and a half minutes, narrated, with captions) showing how to fill in the grader for one student and what to do if Excel shows [Group]
 - A download of the blank COM629 AE2 grader
+- A walkthrough video (just over a minute) on setting up a blank grader for your own module
 - A download of [blank graders for 2, 3, 4, 5 and 6 criteria](downloads/blank-step-mark-graders.zip), with steps for setting one up for another module
 - **Part 1, the rules:** bands and step marks, the 0 to 10 scale, choosing a template, and the rounding rule, with a slider to try it
 - **Part 2, how it works:** each tab and each formula, with a breakdown of what every part of the formula does
@@ -33,7 +34,7 @@ The step mark dropdowns only offer marks that fit the score, using `INDIRECT` wi
 
 If Excel's title bar says **[Group]**, more than one sheet tab is selected, and anything you type or delete goes into all of them. Right-click a sheet tab, choose **Ungroup Sheets**, and check that [Group] has gone before carrying on or saving.
 
-In the blank graders, Overall Grade Mark is protected (no password). Only the step marks, the feedback box and the YES agreement box are unlocked. Those cells can still be overwritten or cleared while the tabs are grouped, and the Rubric is not protected. To change the layout, use Review › Unprotect Sheet, then protect it again.
+In the blank graders, Overall Grade Mark is protected (no password). Each has a single marker, labelled Tutor. Only the step marks and the feedback box are unlocked. Those cells can still be overwritten or cleared while the tabs are grouped, and the Rubric is not protected. To change the layout, use Review › Unprotect Sheet, then protect it again.
 
 ## Files
 
@@ -42,6 +43,8 @@ index.html                                  the guide
 images/                                     screenshots of the grader tabs
 videos/filling-in-the-grader.mp4            explainer video
 videos/filling-in-the-grader-poster.jpg     still shown before the video plays
+videos/setting-up-a-blank-grader.mp4        setting up a blank grader
+videos/setting-up-a-blank-grader-poster.jpg still shown before that video plays
 downloads/COM629_AE2_Grader_2026.xlsx       blank COM629 AE2 grader
 downloads/blank-step-mark-graders.zip       blank graders for 2 to 6 criteria
 downloads/blank-step-mark-graders/          the same five workbooks, unzipped
